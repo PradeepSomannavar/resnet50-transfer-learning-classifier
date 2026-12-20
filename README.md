@@ -1,79 +1,81 @@
-<h1 align="center"> Car Damage Detection</h1>
+<h1 align="center">ResNet50 Transfer Learning Classifier</h1>
 
 <p align="center">
-  <strong>AI-powered vehicle damage classification using ResNet50 transfer learning</strong><br/>
-  Upload a car image → get instant damage type, confidence score, and a downloadable PDF report
+  <strong>End-to-end PyTorch Deep Learning &amp; Transfer Learning project using a fine-tuned ResNet50 CNN</strong><br/>
+  Multi-class image classification (6 classes, ~82% validation accuracy) with hyperparameter tuning notebooks, FastAPI inference server, React + Vite UI, and PDF diagnostic reports.
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Model-ResNet50-00bcd4?style=flat-square&logo=pytorch&logoColor=white"/>
+  <img src="https://img.shields.io/badge/PyTorch-Transfer%20Learning-EE4C2C?style=flat-square&logo=pytorch&logoColor=white"/>
+  <img src="https://img.shields.io/badge/Backbone-ResNet50-00bcd4?style=flat-square"/>
+  <img src="https://img.shields.io/badge/Val%20Accuracy-~82%25-4caf50?style=flat-square"/>
+  <img src="https://img.shields.io/badge/Classes-6-ff9800?style=flat-square"/>
   <img src="https://img.shields.io/badge/Backend-FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white"/>
   <img src="https://img.shields.io/badge/Frontend-React%20%2B%20Vite-61dafb?style=flat-square&logo=react&logoColor=black"/>
-  <img src="https://img.shields.io/badge/Accuracy-82%25-4caf50?style=flat-square"/>
-  <img src="https://img.shields.io/badge/Classes-6-ff9800?style=flat-square"/>
 </p>
 
 ---
 
-## 📸 Demo
+## Demo
 
-![Vehicle Damage Detection UI](docs/ui-demo-v2.png)
-
----
-
-##  What This Project Does
-
-This application lets you upload a photo of a car and instantly classifies what type of damage is present — or confirms the car is in normal condition. It works for both **front** and **rear** views of the vehicle.
-
-The model was trained on ~1,700 labelled images across 6 damage categories using **ResNet50** with transfer learning. A clean web interface lets anyone use it without any technical knowledge — just drag, drop, and detect.
+![Inference UI Demo](docs/ui-demo-v2.png)
 
 ---
 
-## Features
+## Overview
 
-| Feature | Description |
+This repository showcases an end-to-end **Deep Learning & Transfer Learning** workflow in **PyTorch** — from data augmentation, backbone freezing, and systematic hyperparameter tuning to production-style model serving.
+
+As a real-world computer vision benchmark, the fine-tuned **ResNet50** model classifies **6 front-and-rear vehicle condition categories** (~1,700 labeled images) in under **0.2 seconds** per image, exposed through a singleton-loaded **FastAPI** inference API and a responsive **React + Vite** web interface with downloadable **ReportLab** PDF diagnostic reports.
+
+---
+
+## Deep Learning & Transfer Learning Methodology
+
+| Component | Details |
 |---|---|
-|  **Instant Classification** | ResNet50 inference in under 0.2 seconds |
-|  **Confidence Scores** | Per-class probability breakdown for all 6 categories |
-|  **PDF Report** | Download a formatted diagnostic report with the image and results |
-|  **Shareable Link** | Generate a secure UUID link to share any prediction result |
-|  **Fully Responsive** | Works cleanly on desktop, tablet, and mobile |
-|  **Singleton Model** | Model loads once at startup; never reloaded per request |
+| **Pretrained Backbone** | `torchvision.models.resnet50` (ImageNet weights) |
+| **Transfer Strategy** | Freeze pretrained convolutional feature extractor; replace final FC head with `Dropout(0.5) -> Linear(2048 -> 6)` |
+| **Input Pipeline** | `224 x 224` RGB tensors with ImageNet normalization and training-time data augmentation |
+| **Dataset Size** | ~1,700 labeled images across 6 classes |
+| **Hyperparameter Tuning** | Systematic learning-rate and dropout experiments (`training/hyperparam_tuning.ipynb`) |
+| **Validation Accuracy** | **~82%** across 6 classes |
+| **Inference Runtime** | `< 0.2s` per image, auto-detected CPU/GPU, singleton model loaded once at startup |
+
+### Training & Experimentation Pipeline
+
+1. **Backbone Initialization:** Load ImageNet-pretrained ResNet50 weights via `torchvision`.
+2. **Feature Extraction & Head Replacement:** Freeze convolutional layers to preserve general visual features and attach a regularized classifier head (`Dropout(0.5) -> Linear(2048 -> 6)`).
+3. **Hyperparameter Optimization:** Tune learning rate schedules and dropout rates in `training/hyperparam_tuning.ipynb` to reduce overfitting on the ~1,700-image dataset.
+4. **Full Training & Checkpointing:** Train and evaluate the best configuration in `training/damage_pred.ipynb`, exporting weights to `saved_model.pth`.
+5. **Production Serving:** Load weights once in memory inside `ui/backend/model.py` (`CarClassifierResNet`) and serve predictions via FastAPI.
 
 ---
 
-## Model Details
-
-| Property | Value |
-|---|---|
-| Architecture | ResNet50 (pretrained on ImageNet) + custom classifier head |
-| Input size | 224 × 224 RGB |
-| Training images | ~1,700 |
-| Output classes | 6 |
-| Validation accuracy | **~82%** |
-| Inference device | CPU / GPU (auto-detected) |
-
-### Transfer Learning Approach
-
-1. Load ResNet50 with ImageNet weights
-2. Freeze convolutional layers
-3. Replace the final fully-connected layer with `Dropout(0.5) → Linear(2048 → 6)`
-4. Fine-tune on the vehicle damage dataset with data augmentation
-
----
-
-## Damage Classes
+## Target Classes (6-Class Benchmark)
 
 | Class | Label | Description |
 |---|---|---|
-| `F_Normal` | Front Normal | Front of car — no visible damage |
-| `F_Breakage` | Front Breakage | Front — broken components (headlights, bumper, etc.) |
-| `F_Crushed` | Front Crushed | Front — significant crush damage |
-| `R_Normal` | Rear Normal | Rear of car — no visible damage |
-| `R_Breakage` | Rear Breakage | Rear — broken components (taillights, boot, etc.) |
-| `R_Crushed` | Rear Crushed | Rear — significant crush damage |
+| `F_Normal` | Front Normal | Front view — no visible damage |
+| `F_Breakage` | Front Breakage | Front view — broken components (headlights, bumper, etc.) |
+| `F_Crushed` | Front Crushed | Front view — severe crush damage |
+| `R_Normal` | Rear Normal | Rear view — no visible damage |
+| `R_Breakage` | Rear Breakage | Rear view — broken components (taillights, boot, etc.) |
+| `R_Crushed` | Rear Crushed | Rear view — severe crush damage |
 
-> **Note:** The model is trained on front and rear views only. For best results, ensure the photo clearly captures either the front or rear of the vehicle.
+> **Note:** The classifier is trained on front and rear views. Clear, well-lit front or rear photos yield the highest-confidence predictions.
+
+---
+
+## Application Features
+
+| Feature | Description |
+|---|---|
+| **Sub-200ms Inference** | ResNet50 forward pass with singleton model caching |
+| **Per-Class Probabilities** | Full softmax confidence breakdown across all 6 classes |
+| **PDF Diagnostic Report** | Downloadable ReportLab PDF containing the image, predicted label, confidence bar, and class probabilities |
+| **Shareable Result Links** | UUID-based shareable endpoints (`/share/{id}`) |
+| **Responsive Frontend** | Clean React 18 + Vite UI for desktop, tablet, and mobile |
 
 ---
 
@@ -81,40 +83,35 @@ The model was trained on ~1,700 labelled images across 6 damage categories using
 
 | Layer | Technology |
 |---|---|
-| Deep Learning | PyTorch, torchvision |
-| Backend API | FastAPI, Uvicorn |
-| PDF Generation | ReportLab |
-| Frontend | React 18, Vite |
-| Styling | Vanilla CSS (no framework) |
+| **Deep Learning** | PyTorch, torchvision, Jupyter Notebooks |
+| **Backend API** | FastAPI, Uvicorn |
+| **PDF Generation** | ReportLab |
+| **Frontend** | React 18, Vite, Vanilla CSS |
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
-```
-damage-prediction/
-│
+```text
+resnet50-transfer-learning-classifier/
 ├── training/
-│   ├── damage_pred.ipynb          # Full training pipeline (ResNet50)
-│   └── hyperparam_tuning.ipynb    # Learning rate, dropout experiments
-│
+│   ├── damage_pred.ipynb          # Full ResNet50 transfer learning training pipeline
+│   └── hyperparam_tuning.ipynb    # Learning rate & dropout tuning experiments
 ├── ui/
 │   ├── backend/
-│   │   ├── main.py                # FastAPI app — all API endpoints
-│   │   ├── model.py               # CarClassifierResNet class + load_model()
-│   │   ├── requirements.txt       # Python dependencies
-│   │   └── saved_model.pth        # Trained model weights (not tracked in git)
-│   │
+│   │   ├── main.py                # FastAPI inference & reporting endpoints
+│   │   ├── model.py               # CarClassifierResNet definition & load_model()
+│   │   ├── requirements.txt       # Backend dependencies
+│   │   └── saved_model.pth        # Trained PyTorch weights (not tracked in git)
 │   └── frontend/
 │       ├── public/
-│       │   └── car-icon.svg       # Custom browser favicon
+│       │   └── car-icon.svg
 │       └── src/
-│           ├── App.jsx            # Main React component
-│           ├── App.css            # Full design system (navy/cyan theme)
+│           ├── App.jsx            # Main React inference dashboard
+│           ├── App.css            # Custom styling
 │           └── main.jsx           # Vite entry point
-│
 └── docs/
-    └── ui-demo-v2.png             # UI screenshot
+    └── ui-demo-v2.png             # Application screenshot
 ```
 
 ---
@@ -127,54 +124,40 @@ damage-prediction/
 - Node.js 18+
 - Git
 
----
-
-### 1 · Clone the Repository
+### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/PradeepSomannavar/CarDamageDetection.git
-cd CarDamageDetection
+git clone https://github.com/PradeepSomannavar/resnet50-transfer-learning-classifier.git
+cd resnet50-transfer-learning-classifier
 ```
 
----
-
-### 2 · Backend Setup (FastAPI)
+### 2. Backend Setup (FastAPI + PyTorch)
 
 ```bash
 cd ui/backend
-
-# Install dependencies
 pip install -r requirements.txt
+```
 
-# Add your trained weights file
-# Place saved_model.pth inside ui/backend/
+Place your trained `saved_model.pth` (generated via `training/damage_pred.ipynb`) inside `ui/backend/`, then start the API:
 
-# Start the server
+```bash
 uvicorn main:app --port 8000 --reload
 ```
 
-The API will be live at **http://localhost:8000**  
-Interactive docs: **http://localhost:8000/docs**
+- API base URL: **[http://localhost:8000](http://localhost:8000)**
+- Interactive Swagger docs: **[http://localhost:8000/docs](http://localhost:8000/docs)**
 
-> The model is loaded **once** at startup. All predictions reuse the same in-memory model — no performance hit per request.
+### 3. Frontend Setup (React + Vite)
 
----
-
-### 3 · Frontend Setup (React)
-
-Open a **second terminal**:
+In a second terminal:
 
 ```bash
 cd ui/frontend
-
-# Install packages (first time only)
 npm install
-
-# Start the dev server
 npm run dev
 ```
 
-Open **http://localhost:5173** in your browser.
+Open **[http://localhost:5173](http://localhost:5173)** in your browser.
 
 ---
 
@@ -182,18 +165,15 @@ Open **http://localhost:5173** in your browser.
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/health` | Check server and model status |
-| `GET` | `/stats` | Total scans, accuracy, system status |
-| `POST` | `/predict` | Upload image → get prediction |
-| `GET` | `/report/{id}` | Download PDF report for a prediction |
-| `POST` | `/share` | Create shareable link for a prediction |
+| `GET` | `/health` | Check server and loaded model status |
+| `GET` | `/stats` | Scan count, model accuracy, and system status |
+| `POST` | `/predict` | Upload an image (`multipart/form-data`) for ResNet50 classification |
+| `GET` | `/report/{id}` | Download formatted PDF diagnostic report |
+| `POST` | `/share` | Create a shareable UUID link for a prediction |
 | `GET` | `/share/{id}` | Retrieve a shared prediction result |
 
-### Example: POST /predict
+### Example Response (`POST /predict`)
 
-**Request:** `multipart/form-data` with field `file`
-
-**Response:**
 ```json
 {
   "prediction_id": "8ad0a4f8-20fd-4390-bb6a-81e0b187fd0e",
@@ -202,11 +182,11 @@ Open **http://localhost:5173** in your browser.
   "confidence": 99.87,
   "all_probabilities": {
     "F_Breakage": 0.03,
-    "F_Crushed":  99.87,
-    "F_Normal":   0.02,
+    "F_Crushed": 99.87,
+    "F_Normal": 0.02,
     "R_Breakage": 0.04,
-    "R_Crushed":  0.02,
-    "R_Normal":   0.02
+    "R_Crushed": 0.02,
+    "R_Normal": 0.02
   },
   "process_time_s": 0.118,
   "filename": "car_front.jpg",
@@ -216,26 +196,14 @@ Open **http://localhost:5173** in your browser.
 
 ---
 
-## 📄 PDF Report
+## Important Notes
 
-After running a prediction, click **"Generate Detailed PDF Report"** to download a formatted report that includes:
-
-- Uploaded car image
-- Predicted damage class
-- Confidence score with a visual progress bar
-- Full probability breakdown for all 6 classes
+- `saved_model.pth` (~94 MB) is excluded from git. Train the model using `training/damage_pred.ipynb` and place the exported checkpoint at `ui/backend/saved_model.pth`.
+- Shared prediction links (`/share/{id}`) are stored in memory and reset when the backend restarts.
 
 ---
 
-## ⚠️ Important Notes
-
-- `saved_model.pth` is **not tracked in git** (94 MB). You must train the model yourself using `training/damage_pred.ipynb`, or obtain the weights file separately and place it at `ui/backend/saved_model.pth`.
-- The model works best with clear, well-lit photos of the **front or rear** of a car.
-- Shared prediction links (`/share/{id}`) are stored in-memory and will reset if the server restarts.
-
----
-
-## 👤 Author
+## Author
 
 **Pradeep Somannavar**  
-[GitHub](https://github.com/PradeepSomannavar) · [CarDamageDetection Repo](https://github.com/PradeepSomannavar/CarDamageDetection)
+[GitHub](https://github.com/PradeepSomannavar) · [resnet50-transfer-learning-classifier](https://github.com/PradeepSomannavar/resnet50-transfer-learning-classifier)
